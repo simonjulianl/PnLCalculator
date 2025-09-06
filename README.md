@@ -29,7 +29,7 @@ FIFO is chosen to be the default accounting method arbitrarily.
 1. Unzip the repository:
 
 ```bash
-git clone <repository-url>
+unzip pnl-calculator.zip
 cd pnl-calculator
 ```
 
@@ -51,7 +51,7 @@ pip install -r requirements.txt
 ### Command Line Interface
 
 ```bash
-python3 pnl_calculator.py <input_file> [--method|-m=accounting_method]
+python3 main.py <input_file> [--method|-m=accounting_method]
 ```
 
 **Parameters:**
@@ -59,12 +59,18 @@ python3 pnl_calculator.py <input_file> [--method|-m=accounting_method]
 - `input_file`: Path to the CSV file containing trade data
 - `accounting_method`: Either `fifo` or `lifo` (default: `fifo`)
 
+**Example:**
+
+```bash
+python3 main.py inputs/sample_trades.csv
+```
+
 ### Input Format
 
 The input CSV file should contain the following columns:
 
 1. (Logical) Timestamp (integer)
-2. Symbol (string, e.g., "AAPL")
+2. Symbol (string, e.g., "TFS")
 3. Side (character: 'B' for buy, 'S' for sell)
 4. Price (decimal)
 5. Quantity (decimal)
@@ -78,10 +84,10 @@ The input CSV file should contain the following columns:
 
 ```csv
 TIMESTAMP,SYMBOL,BUY_OR_SELL,PRICE,QUANTITY
-101,AAPL,B,11.00,15
-102,AAPL,B,12.50,15
-103,AAPL,S,13.00,20
-104,AAPL,S,12.75,10
+101,TFS,B,11.00,15
+102,TFS,B,12.50,15
+103,TFS,S,13.00,20
+104,TFS,S,12.75,10
 ```
 
 ### Output Format
@@ -98,8 +104,8 @@ with one or more previous sell (buy) trades of the same symbol), one row contain
 
 ```csv
 TIMESTAMP,SYMBOL,PNL
-3,AAPL,32.50
-4,AAPL,2.50
+103,TFS,32.50
+104,TFS,2.50
 ```
 
 ## Examples
@@ -109,15 +115,15 @@ TIMESTAMP,SYMBOL,PNL
 Given the input file above:
 
 ```bash
-python pnl_calculator.py sample_trades.csv fifo
+python3 main.py inputs/sample_trades.csv -m fifo
 ```
 
 Output:
 
 ```csv
 Timestamp,Symbol,PnL
-3,AAPL,32.50
-4,AAPL,2.50
+103,TFS,32.50
+104,TFS,2.50
 ```
 
 **Calculation:**
@@ -133,15 +139,15 @@ Timestamp,Symbol,PnL
 ### LIFO Accounting Example
 
 ```bash
-python pnl_calculator.py sample_trades.csv lifo
+python3 main.py inputs/sample_trades.csv -m lifo
 ```
 
 Output:
 
 ```csv
 Timestamp,Symbol,PnL
-3,AAPL,17.50
-4,AAPL,17.50
+103,TFS,17.50
+104,TFS,17.50
 ```
 
 **Calculation:**
@@ -159,7 +165,7 @@ Timestamp,Symbol,PnL
 Run the unit tests:
 
 ```bash
-python -m pytest tests/ -v
+python3 -m pytest tests/ -v
 ```
 
 ## Algorithm Details
@@ -176,13 +182,18 @@ python -m pytest tests/ -v
 - When a sell order comes in, matches against the newest buy orders first
 - Calculates PnL as: quantity × (sell_price - buy_price)
 
-## Assumptions
+### Assumptions
 
 1. Input files are sorted by timestamp in non-decreasing order
 2. All trades are valid (positive quantities and prices)
 3. Total number of shares sold <= total number of shares owned at that point in time (i.e. no shorting)
 
-## Development Notes
+### Properties
+
+1. To perform quick sanity check, total FIFO PnL = total LIFO PnL for each symbol when the positions are fully closed
+2. The timestamp generated for FIFO and LIFO should be the same (i.e. generated for each sell trade)
+
+### Development Notes
 
 - The calculator uses Python's built-in `collections.deque` for efficient FIFO/LIFO operations + uniform implementation
 - CSV parsing is handled using Python's built-in `csv` module
