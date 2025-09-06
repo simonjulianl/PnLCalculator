@@ -7,7 +7,7 @@ OBJECTS = $(SOURCES:src/%.cpp=$(BUILD_DIR)/%.o)
 
 # Test configs
 TEST = test_suite
-TEST_SRC = tests/test_example.cpp
+TEST_SRC = tests/test_pnl_calculator.cpp
 PROD_SOURCES_NO_MAIN := $(filter-out src/main.cpp,$(SOURCES))
 
 # Build target
