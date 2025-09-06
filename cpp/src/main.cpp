@@ -1,12 +1,16 @@
-#include "CLI/CLI.hpp"
-#include "csv_parser.hpp"
+#include <algorithm>
+
+// TODO: despite being able to compile without ../include, CLion doesn't find the headers... need to fix this if possible
+#include "../include/CLI/CLI.hpp"
+#include "../include/csv_parser.hpp"
+#include "../include/pnl_calculator.hpp"
 #include <string>
 #include <iostream>
 #include <vector>
 
-int main(int argc, char **argv) {
+int main(const int argc, char **argv) {
   std::string input_file;
-  std::string default_method_str = "fifo";
+  std::string method_str = "fifo";
   bool verbose = false;
 
   CLI::App app{
@@ -19,7 +23,7 @@ int main(int argc, char **argv) {
       ->required();
 
   app.add_option("-m,--method",
-                 default_method_str,
+                 method_str,
                  "Accounting method: 'fifo' or 'lifo' (default: fifo)")
       ->check(CLI::IsMember({"fifo", "lifo"}));
 
@@ -31,19 +35,32 @@ int main(int argc, char **argv) {
     return app.exit(e);
   }
 
+  std::string lower_method = method_str;
+  std::transform(lower_method.begin(), lower_method.end(), lower_method.begin(), tolower);
+
+  AccountingMethod accounting_method;
+  if (lower_method == "fifo") {
+    accounting_method = AccountingMethod::FIFO;
+  } else if (lower_method == "lifo") {
+    accounting_method = AccountingMethod::LIFO;
+  }
+
   // Parse the CSV file
   try {
     const std::vector<Trade> trades = CSVParser::parse_file(input_file);
 
     if (verbose) {
       std::cout << "Successfully parsed " << trades.size() << " trades from " << input_file << std::endl;
-      std::cout << "Calculating PnL using " << default_method_str << " accounting method" << std::endl;
+      std::cout << "Calculating PnL using " << accounting_method << " accounting method" << std::endl;
 
       std::cout << "First few trades:" << std::endl;
       for (size_t i = 0; i < std::min(static_cast<size_t>(5), trades.size()); ++i) {
         std::cout << "  " << trades[i] << std::endl;
       }
     }
+
+    PnLCalculator pnl_calculator(accounting_method);
+    pnl_calculator.process_trades(trades);
   } catch (const CSVParseError &e) {
     std::cerr << "CSV parsing error: " << e.what() << std::endl;
     return 1;

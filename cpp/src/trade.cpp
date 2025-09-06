@@ -1,4 +1,4 @@
-#include "trade.hpp"
+#include "../include/trade.hpp"
 #include <sstream>
 #include <stdexcept>
 

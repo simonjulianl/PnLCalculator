@@ -1,7 +1,7 @@
 CXX = g++
 CXXFLAGS = -O3 -std=c++20 -DNDEBUG -Iinclude
 TARGET = pnl_calc
-SOURCES = src/main.cpp src/trade.cpp src/csv_parser.cpp
+SOURCES := $(wildcard src/*.cpp)
 BUILD_DIR = build
 OBJECTS = $(SOURCES:src/%.cpp=$(BUILD_DIR)/%.o)
 
