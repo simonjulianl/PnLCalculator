@@ -1,3 +1,4 @@
 **/build/**
 pnl_calc
 cmake-build-debug
+test_suite

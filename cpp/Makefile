@@ -5,6 +5,11 @@ SOURCES := $(wildcard src/*.cpp)
 BUILD_DIR = build
 OBJECTS = $(SOURCES:src/%.cpp=$(BUILD_DIR)/%.o)
 
+# Test configs
+TEST = test_suite
+TEST_SRC = tests/test_example.cpp
+PROD_SOURCES_NO_MAIN := $(filter-out src/main.cpp,$(SOURCES))
+
 # Build target
 $(TARGET): $(BUILD_DIR) $(OBJECTS)
 	$(CXX) $(CXXFLAGS) -o $(TARGET) $(OBJECTS)
@@ -22,4 +27,10 @@ clean:
 	rm -f $(TARGET)
 	rm -rf $(BUILD_DIR)
 
-.PHONY: clean
+$(TEST): $(TEST_SRC) $(PROD_SOURCES_NO_MAIN)
+	$(CXX) -std=c++20 -Iinclude -Itests/include -g $^ -o $@
+
+test: $(TEST)
+	./$(TEST)
+
+.PHONY: test clean

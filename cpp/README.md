@@ -12,8 +12,12 @@ It processes trade data from CSV and outputs PnL results as CSV to standard outp
 
 ## Build
 
-### Using g++
+1. Change to the `cpp` directory: `cd cpp`
+2. Run `make`
+3. Run the executable: `./pnl_calculator <INPUT_FILE> [--method|-m=accounting method]` where accounting method is either
+   `fifo` or `lifo`, default to `fifo`
 
-```bash
-g++ -O3 -std=c++20 -DNDEBUG -o pnl_calc src/main.cpp
-```
+## Run Tests
+
+1. Change to the `cpp` directory: `cd cpp`
+2. Run `make test`
