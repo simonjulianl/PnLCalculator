@@ -5,6 +5,7 @@ from enum import Enum
 from typing import Dict, List
 
 import typer
+from loguru import logger
 
 from PnlCalculator.trade import Trade, TradeSide
 
@@ -12,6 +13,7 @@ from PnlCalculator.trade import Trade, TradeSide
 @dataclass
 class Position:
     """Represents a position with price and quantity for FIFO/LIFO tracking."""
+    timestamp: int
     price: Decimal
     quantity: Decimal
 
@@ -31,13 +33,11 @@ class AccountingMethod(str, Enum):
 
 class PnLCalculator:
     """
-    PnL calculator that processes trades and calculates profit/loss
-    using FIFO/LIFO accounting method, default to FIFO.
+    PnL calculator that processes trades and calculates profit/loss using FIFO/LIFO accounting method.
     """
 
     def __init__(self, accounting_method: AccountingMethod):
-        self.positions: Dict[str, deque[Position]] = {}
-
+        self._positions: Dict[str, deque[Position]] = {}
         self._accounting_method = accounting_method
         self._pnl_results: List[PnLResult] = []
 
@@ -53,7 +53,8 @@ class PnLCalculator:
         for trade in trades:
             self._process_single_trade(trade)
 
-        self._output_pnl_results(trades)
+        logger.debug(f"Outputting PnL results: {len(self._pnl_results)}")
+        self._output_pnl_results(self._pnl_results)
 
     def _process_single_trade(self, trade: Trade) -> None:
         """
@@ -65,20 +66,16 @@ class PnLCalculator:
         symbol = trade.symbol
 
         # Initialize positions for new symbols
-        if symbol not in self.positions:
-            self.positions[symbol] = deque()
+        if symbol not in self._positions:
+            self._positions[symbol] = deque()
 
-        if trade.side == TradeSide.BUY:
-            position = Position(trade.price, trade.quantity)
-            match self._accounting_method:
-                case AccountingMethod.FIFO:
-                    self.positions[symbol].append(position)
-                case AccountingMethod.LIFO:
-                    self.positions[symbol].appendleft(position)
-
-        elif trade.side == TradeSide.SELL:
-            pnl_result = self._match_and_obtain_pnl_result(trade)
-            self._pnl_results.append(pnl_result)
+        match trade.side:
+            case TradeSide.BUY:
+                position = Position(trade.timestamp, trade.price, trade.quantity)
+                self._positions[symbol].append(position)
+            case TradeSide.SELL:
+                pnl_result = self._match_and_obtain_pnl_result(trade)
+                self._pnl_results.append(pnl_result)
 
     def _match_and_obtain_pnl_result(self, sell_trade: Trade) -> PnLResult:
         """
@@ -95,7 +92,8 @@ class PnLCalculator:
         remaining_sell_quantity = sell_trade.quantity
         total_pnl = Decimal('0')
 
-        positions = self.positions[symbol]
+        positions = self._positions[symbol]
+        logger.debug(f"Processing sell trade: {sell_trade}")
 
         while remaining_sell_quantity > 0 and positions:
             if self._accounting_method == AccountingMethod.FIFO:
@@ -108,6 +106,9 @@ class PnLCalculator:
             pnl = match_quantity * (sell_trade.price - buy_position.price)
             total_pnl += pnl
 
+            # log match details for verbose debugging
+            logger.debug(f"Matched {buy_position} for {pnl}")
+
             # Update quantities
             remaining_sell_quantity -= match_quantity
             buy_position.quantity -= match_quantity
@@ -119,10 +120,10 @@ class PnLCalculator:
                 elif self._accounting_method == AccountingMethod.LIFO:
                     positions.pop()
 
-        if not positions:
-            raise typer.Exit(
-                f"Error: Short selling detected for {symbol} at timestamp {sell_trade.timestamp}. No buy positions available left to match sell trade."
-            )
+        if remaining_sell_quantity > 0:
+            error_message = f"Error: Short selling detected for {symbol} at timestamp={sell_trade.timestamp}, qty={sell_trade.quantity}. No buy positions available left to match sell trade."
+            logger.error(error_message)
+            raise typer.Exit(error_message)
 
         # Round to 2 decimal places with half down rounding to not overstate PnL
         total_pnl = total_pnl.quantize(Decimal('0.01'), rounding=ROUND_HALF_DOWN)
