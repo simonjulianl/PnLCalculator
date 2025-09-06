@@ -7,7 +7,7 @@ OBJECTS = $(SOURCES:src/%.cpp=$(BUILD_DIR)/%.o)
 
 # Test configs
 TEST = test_suite
-TEST_SRC = tests/test_pnl_calculator.cpp
+TEST_SOURCES := $(wildcard tests/*.cpp)
 PROD_SOURCES_NO_MAIN := $(filter-out src/main.cpp,$(SOURCES))
 
 # Build target
@@ -27,7 +27,7 @@ clean:
 	rm -f $(TARGET)
 	rm -rf $(BUILD_DIR)
 
-$(TEST): $(TEST_SRC) $(PROD_SOURCES_NO_MAIN)
+$(TEST): $(TEST_SOURCES) $(PROD_SOURCES_NO_MAIN)
 	$(CXX) -std=c++20 -Iinclude -Itests/include -g $^ -o $@
 
 test: $(TEST)
