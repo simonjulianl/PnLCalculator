@@ -429,3 +429,93 @@ class TestPnLCalculator:
         assert captured_output[0] == "TIMESTAMP,SYMBOL,PNL"  # Header format
         assert "102,AAPL,55.00" in captured_output  # Timestamp, symbol, 2-decimal PnL
         assert "103,MSFT,52.22" in captured_output  # Proper decimal rounding
+
+    def test_fifo_lifo_pnl_equivalence_when_fully_closed(self):
+        """
+        Test that when total bought quantity equals total sold quantity per symbol,
+        the sum of FIFO PnL equals the sum of LIFO PnL for each symbol.
+        
+        Regardless of matching order, the total PnL should be the same when all positions are fully closed.
+        """
+        trades = [
+            # AAPL trades - fully closed positions
+            Trade(100, "AAPL", TradeSide.BUY, Decimal("100.00"), Decimal("10")),   # Buy 10 @ 100
+            Trade(101, "AAPL", TradeSide.BUY, Decimal("110.00"), Decimal("15")),   # Buy 15 @ 110  
+            Trade(102, "AAPL", TradeSide.BUY, Decimal("105.00"), Decimal("5")),    # Buy 5 @ 105
+            Trade(103, "AAPL", TradeSide.SELL, Decimal("120.00"), Decimal("20")),  # Sell 20 @ 120
+            Trade(104, "AAPL", TradeSide.SELL, Decimal("115.00"), Decimal("10")),  # Sell 10 @ 115
+            # Total AAPL: Buy 30, Sell 30 (fully closed)
+            
+            # MSFT trades - fully closed positions  
+            Trade(105, "MSFT", TradeSide.BUY, Decimal("200.00"), Decimal("8")),    # Buy 8 @ 200
+            Trade(106, "MSFT", TradeSide.BUY, Decimal("210.00"), Decimal("12")),   # Buy 12 @ 210
+            Trade(107, "MSFT", TradeSide.SELL, Decimal("220.00"), Decimal("15")),  # Sell 15 @ 220
+            Trade(108, "MSFT", TradeSide.SELL, Decimal("205.00"), Decimal("5")),   # Sell 5 @ 205
+            # Total MSFT: Buy 20, Sell 20 (fully closed)
+            
+            # GOOGL trades - fully closed positions
+            Trade(109, "GOOGL", TradeSide.BUY, Decimal("2500.00"), Decimal("3")),  # Buy 3 @ 2500
+            Trade(110, "GOOGL", TradeSide.BUY, Decimal("2600.00"), Decimal("2")),  # Buy 2 @ 2600
+            Trade(111, "GOOGL", TradeSide.SELL, Decimal("2700.00"), Decimal("5"))  # Sell 5 @ 2700
+            # Total GOOGL: Buy 5, Sell 5 (fully closed)
+        ]
+
+        # Calculate FIFO PnL
+        with patch('typer.echo'):
+            fifo_results = self.fifo_calculator.process_trades(trades)
+
+        # Calculate LIFO PnL  
+        with patch('typer.echo'):
+            lifo_results = self.lifo_calculator.process_trades(trades)
+
+        # Group results by symbol for both methods
+        fifo_pnl_by_symbol = {}
+        for result in fifo_results:
+            if result.symbol not in fifo_pnl_by_symbol:
+                fifo_pnl_by_symbol[result.symbol] = Decimal('0')
+            fifo_pnl_by_symbol[result.symbol] += result.pnl
+
+        lifo_pnl_by_symbol = {}
+        for result in lifo_results:
+            if result.symbol not in lifo_pnl_by_symbol:
+                lifo_pnl_by_symbol[result.symbol] = Decimal('0')
+            lifo_pnl_by_symbol[result.symbol] += result.pnl
+
+        # Verify that both methods have the same symbols
+        assert set(fifo_pnl_by_symbol.keys()) == set(lifo_pnl_by_symbol.keys())
+
+        # Verify that total PnL per symbol is equal between FIFO and LIFO
+        for symbol in fifo_pnl_by_symbol.keys():
+            fifo_total = fifo_pnl_by_symbol[symbol]
+            lifo_total = lifo_pnl_by_symbol[symbol]
+            
+            # Both should be equal when positions are fully closed
+            assert fifo_total == lifo_total, f"Symbol {symbol}: FIFO PnL ({fifo_total}) != LIFO PnL ({lifo_total})"
+
+        # Verify expected calculations for verification
+        # AAPL: Total bought cost = 10×100 + 15×110 + 5×105 = 1000 + 1650 + 525 = 3175
+        #       Total sold revenue = 20×120 + 10×115 = 2400 + 1150 = 3550  
+        #       Expected PnL = 3550 - 3175 = 375
+        expected_aapl_pnl = Decimal("375.00")
+        assert fifo_pnl_by_symbol["AAPL"] == expected_aapl_pnl
+        assert lifo_pnl_by_symbol["AAPL"] == expected_aapl_pnl
+
+        # MSFT: Total bought cost = 8×200 + 12×210 = 1600 + 2520 = 4120
+        #       Total sold revenue = 15×220 + 5×205 = 3300 + 1025 = 4325
+        #       Expected PnL = 4325 - 4120 = 205  
+        expected_msft_pnl = Decimal("205.00")
+        assert fifo_pnl_by_symbol["MSFT"] == expected_msft_pnl
+        assert lifo_pnl_by_symbol["MSFT"] == expected_msft_pnl
+
+        # GOOGL: Total bought cost = 3×2500 + 2×2600 = 7500 + 5200 = 12700
+        #        Total sold revenue = 5×2700 = 13500
+        #        Expected PnL = 13500 - 12700 = 800
+        expected_googl_pnl = Decimal("800.00")
+        assert fifo_pnl_by_symbol["GOOGL"] == expected_googl_pnl
+        assert lifo_pnl_by_symbol["GOOGL"] == expected_googl_pnl
+
+        # Verify we have results for all expected symbols
+        expected_symbols = {"AAPL", "MSFT", "GOOGL"}
+        assert set(fifo_pnl_by_symbol.keys()) == expected_symbols
+        assert set(lifo_pnl_by_symbol.keys()) == expected_symbols
+
