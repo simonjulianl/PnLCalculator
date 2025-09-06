@@ -184,11 +184,9 @@ python -m pytest tests/ -v
 
 ## Development Notes
 
-- The calculator uses Python's built-in `collections.deque` for efficient FIFO operations
-- LIFO operations use standard Python lists with stack operations
+- The calculator uses Python's built-in `collections.deque` for efficient FIFO/LIFO operations + uniform implementation
 - CSV parsing is handled using Python's built-in `csv` module
 - All number calculations maintain precision using Python's `decimal.Decimal` class (Assuming precision is more
-  important
-  than performance here)
+  important than performance here)
 - Unit testing is implemented using pytest framework
 - Command-line interface is built with `typer` 

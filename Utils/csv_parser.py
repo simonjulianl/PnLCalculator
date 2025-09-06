@@ -1,16 +1,9 @@
-"""
-CSV Parser for PnL Calculator
-
-This module provides a class-based CSV parser for parsing trade data from CSV files
-and converting them into a list of Trade objects with comprehensive validation.
-"""
-
 import csv
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import List
 
-from Utils.trade import Trade, TradeSide
+from PnlCalculator.trade import Trade, TradeSide
 
 
 class CSVParseError(Exception):

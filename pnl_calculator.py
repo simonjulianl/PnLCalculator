@@ -1,14 +1,8 @@
-from enum import Enum
-
 import typer
 from typer import Argument, Option
 
+from PnlCalculator.test import AccountingMethod
 from Utils.csv_parser import CSVParser
-
-
-class AccountingMethod(str, Enum):
-    FIFO = "fifo"
-    LIFO = "lifo"
 
 
 def main(

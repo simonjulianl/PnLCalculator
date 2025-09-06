@@ -4,7 +4,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from Utils.csv_parser import CSVParser, CSVParseError
-from Utils.trade import Trade, TradeSide
+from PnlCalculator.trade import Trade, TradeSide
 
 
 class TestCSVParser:
