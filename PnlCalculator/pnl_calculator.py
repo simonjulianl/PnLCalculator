@@ -53,12 +53,16 @@ class PnLCalculator:
         """
 
         self._pnl_results.clear()
+        self._positions.clear()
+
         for trade in trades:
             self._process_single_trade(trade)
 
         logger.debug(f"Outputting PnL results: {len(self._pnl_results)}")
         self._output_pnl_results(self._pnl_results)
-        return self._pnl_results
+
+        # Return a copy of the list in the case the caller calls process_trades multiple times and want to keep the results
+        return self._pnl_results[::]
 
     def _process_single_trade(self, trade: Trade) -> None:
         """
@@ -129,7 +133,7 @@ class PnLCalculator:
             logger.error(error_message)
             raise typer.Exit(error_message)
 
-        # Round to 2 decimal places with half down rounding to not overstate PnL
+        # Round to 2 decimal places with half down rounding banker's rounding to avoid overstatement of PnL (and minimize understatement too)
         total_pnl = total_pnl.quantize(Decimal('0.01'), rounding=ROUND_HALF_DOWN)
         return PnLResult(sell_trade.timestamp, symbol, total_pnl)
 

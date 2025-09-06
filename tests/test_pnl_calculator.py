@@ -118,16 +118,16 @@ class TestPnLCalculator:
         assert len(results) == 3
 
         # AAPL: 10×(155.00-150.00) + 2×(155.00-151.00) = 50.00 + 8.00 = 58.00
-        aapl_result = next(r for r in results if r.symbol == "AAPL")
-        assert aapl_result.pnl == Decimal("58.00")
+        assert results[0].symbol == "AAPL"
+        assert results[0].pnl == Decimal("58.00")
 
         # MSFT: 20×(260.00-250.00) + 5×(260.00-252.00) = 200.00 + 40.00 = 240.00
-        msft_result = next(r for r in results if r.symbol == "MSFT")
-        assert msft_result.pnl == Decimal("240.00")
+        assert results[1].symbol == "MSFT"
+        assert results[1].pnl == Decimal("240.00")
 
         # GOOGL: 1×(2600.00-2500.00) = 100.00
-        googl_result = next(r for r in results if r.symbol == "GOOGL")
-        assert googl_result.pnl == Decimal("100.00")
+        assert results[2].symbol == "GOOGL"
+        assert results[2].pnl == Decimal("100.00")
 
     def test_multiple_symbols_lifo(self):
         """Test LIFO calculation with multiple symbols."""
@@ -147,14 +147,13 @@ class TestPnLCalculator:
             results = self.lifo_calculator.process_trades(trades)
 
         assert len(results) == 2
-
         # AAPL LIFO: 5×(155.00-151.00) + 7×(155.00-150.00) = 20.00 + 35.00 = 55.00
-        aapl_result = next(r for r in results if r.symbol == "AAPL")
-        assert aapl_result.pnl == Decimal("55.00")
+        assert results[0].symbol == "AAPL"
+        assert results[0].pnl == Decimal("55.00")
 
         # MSFT LIFO: 15×(260.00-252.00) + 10×(260.00-250.00) = 120.00 + 100.00 = 220.00
-        msft_result = next(r for r in results if r.symbol == "MSFT")
-        assert msft_result.pnl == Decimal("220.00")
+        assert results[1].symbol == "MSFT"
+        assert results[1].pnl == Decimal("220.00")
 
     def test_multiple_symbols_interleaved_trades(self):
         """Test multiple symbols with interleaved buy/sell trades."""
@@ -181,8 +180,8 @@ class TestPnLCalculator:
 
     # ===== TEST CASE 3: DECIMAL PRECISION EDGE CASES =====
 
-    def test_decimal_precision_rounding(self):
-        """Test decimal precision and ROUND_HALF_DOWN rounding behavior."""
+    def test_decimal_precision_rounding_round_up(self):
+        """Test specific ROUND_HALF_DOWN behavior."""
         trades = [
             Trade(100, "TEST", TradeSide.BUY, Decimal("10.333"), Decimal("3")),
             Trade(101, "TEST", TradeSide.SELL, Decimal("10.666"), Decimal("3"))
@@ -191,9 +190,21 @@ class TestPnLCalculator:
         with patch('typer.echo'):
             results = self.fifo_calculator.process_trades(trades)
 
-        # PnL = 3 × (10.666 - 10.333) = 3 × 0.333 = 0.999
-        # With ROUND_HALF_DOWN, should round to 0.99
-        assert results[0].pnl == Decimal("0.99")
+        # PnL = 3 × (10.666 - 10.333) = 3 × 0.333 = 0.999 => 1.00
+        assert results[0].pnl == Decimal("1.00")
+
+    def test_decimal_precision_rounding_round_down(self):
+        """Test specific ROUND_HALF_DOWN behavior."""
+        trades = [
+            Trade(100, "TEST", TradeSide.BUY, Decimal("10.333"), Decimal("1")),
+            Trade(101, "TEST", TradeSide.SELL, Decimal("10.666"), Decimal("1"))
+        ]
+
+        with patch('typer.echo'):
+            results = self.fifo_calculator.process_trades(trades)
+
+        # PnL = 1 × (10.666 - 10.333) = 0.333 => 0.33
+        assert results[0].pnl == Decimal("0.33")
 
     def test_decimal_precision_half_down_rounding(self):
         """Test specific ROUND_HALF_DOWN behavior."""
@@ -374,10 +385,10 @@ class TestPnLCalculator:
             results1 = self.fifo_calculator.process_trades(trades1)
             results2 = self.fifo_calculator.process_trades(trades2)
 
-        # First run should have 1 result
+        # First run should have 1 result => 5*(110-100) = 50
         assert len(results1) == 1
         assert results1[0].pnl == Decimal("50.00")
 
-        # Second run should have 1 result and not be affected by first run
+        # Second run should have 1 result and not be affected by first run. => 3*(220-200) = 60
         assert len(results2) == 1
         assert results2[0].pnl == Decimal("60.00")
