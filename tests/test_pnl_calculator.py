@@ -392,3 +392,40 @@ class TestPnLCalculator:
         # Second run should have 1 result and not be affected by first run. => 3*(220-200) = 60
         assert len(results2) == 1
         assert results2[0].pnl == Decimal("60.00")
+
+    # ===== OUTPUT FORMATTING TEST =====
+
+    def test_output_formatting(self):
+        """Test that the PnL calculator outputs correctly formatted CSV results."""
+        trades = [
+            Trade(100, "AAPL", TradeSide.BUY, Decimal("150.00"), Decimal("10")),
+            Trade(101, "MSFT", TradeSide.BUY, Decimal("250.333"), Decimal("5")),
+            Trade(102, "AAPL", TradeSide.SELL, Decimal("155.50"), Decimal("10")),
+            Trade(103, "MSFT", TradeSide.SELL, Decimal("260.777"), Decimal("5"))
+        ]
+
+        # Capture the typer.echo output
+        captured_output = []
+        
+        def mock_echo(message):
+            captured_output.append(message)
+        
+        with patch('typer.echo', side_effect=mock_echo):
+            results = self.fifo_calculator.process_trades(trades)
+
+        # Verify we have the expected number of results
+        assert len(results) == 2
+
+        # Verify the captured output format
+        expected_output = [
+            "TIMESTAMP,SYMBOL,PNL",
+            "102,AAPL,55.00",  # 10×(155.50-150.00) = 55.00
+            "103,MSFT,52.22"   # 5×(260.777-250.333) = 52.22 (rounded)
+        ]
+        
+        assert captured_output == expected_output
+        
+        # Verify individual formatting elements
+        assert captured_output[0] == "TIMESTAMP,SYMBOL,PNL"  # Header format
+        assert "102,AAPL,55.00" in captured_output  # Timestamp, symbol, 2-decimal PnL
+        assert "103,MSFT,52.22" in captured_output  # Proper decimal rounding
