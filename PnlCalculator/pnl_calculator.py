@@ -41,12 +41,15 @@ class PnLCalculator:
         self._accounting_method = accounting_method
         self._pnl_results: List[PnLResult] = []
 
-    def process_trades(self, trades: List[Trade]) -> None:
+    def process_trades(self, trades: List[Trade]) -> List[PnLResult]:
         """
         Process a list of trades and calculate PnL using specified accounting method, output PnL results to stdout.
 
         Args:
             trades: List of Trade objects to process
+
+        Returns:
+            List of PnLResult objects for easy testing
         """
 
         self._pnl_results.clear()
@@ -55,6 +58,7 @@ class PnLCalculator:
 
         logger.debug(f"Outputting PnL results: {len(self._pnl_results)}")
         self._output_pnl_results(self._pnl_results)
+        return self._pnl_results
 
     def _process_single_trade(self, trade: Trade) -> None:
         """
